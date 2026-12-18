@@ -11,6 +11,14 @@ summary. **Payment is out of scope**, so orders are placed as _Pay on delivery_.
 
 > **Live URL:** _to be added after deployment_ · **Repository:** _to be added_
 
+| Product listing                                             | Product details                                                     | Cart drawer                                             |
+| ----------------------------------------------------------- | ------------------------------------------------------------------- | ------------------------------------------------------- |
+| ![Product listing](docs/screenshots/01-product-listing.png) | ![Product details](docs/screenshots/02-product-details.png)         | ![Cart drawer](docs/screenshots/03-cart-drawer.png)     |
+| **Cart with live totals**                                   | **Checkout validation**                                             | **Order summary**                                       |
+| ![Cart](docs/screenshots/04-cart.png)                       | ![Checkout validation](docs/screenshots/05-checkout-validation.png) | ![Order summary](docs/screenshots/06-order-summary.png) |
+
+<sub>Regenerate with `BASE_URL=http://localhost:4000 node e2e/capture-screenshots.js` while the app is running.</sub>
+
 ---
 
 ## Contents
@@ -101,8 +109,9 @@ npm run dev            # API on :4000 + web app on :5173
 
 Open **http://localhost:5173**.
 
-On first start the API boots an embedded MongoDB replica set and stores its data in
-`./.data/mongo`, so it survives restarts. It also seeds 18 demo products automatically.
+On first start the API boots an embedded MongoDB replica set on port `27117` and stores
+its data in `./.data/mongo`, so it survives restarts. It also seeds 18 demo products
+automatically. Delete `.data/` to start over.
 
 | URL                                 | What                                                |
 | ----------------------------------- | --------------------------------------------------- |
