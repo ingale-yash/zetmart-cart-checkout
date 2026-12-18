@@ -9,6 +9,13 @@ html {
   scroll-behavior: smooth;
 }
 
+/* No elastic "bounce" past the top of the header or the bottom of the footer
+   (touchpad / touch overscroll), and no pull-to-refresh glow. */
+html,
+body {
+  overscroll-behavior: none;
+}
+
 body {
   margin: 0;
   font-family: var(--font-sans);
