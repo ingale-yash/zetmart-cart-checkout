@@ -35,4 +35,12 @@ export const ordersApi = {
     }),
   get: (orderNumber, signal) =>
     apiRequest(`/orders/${encodeURIComponent(orderNumber)}`, { signal }),
+  list: (params, signal) => apiRequest(`/orders${toQuery(params)}`, { signal }),
+};
+
+export const authApi = {
+  me: (signal) => apiRequest('/auth/me', { signal }),
+  register: (body) => apiRequest('/auth/register', { method: 'POST', body }),
+  login: (body) => apiRequest('/auth/login', { method: 'POST', body }),
+  logout: () => apiRequest('/auth/logout', { method: 'POST' }),
 };

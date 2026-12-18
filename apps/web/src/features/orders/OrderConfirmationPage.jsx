@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useLocation, useParams } from 'react-router-dom';
+import { Link, useLocation, useParams } from 'react-router-dom';
 import { useOrder } from '../../hooks/useOrders.js';
 import { Button } from '../../components/ui/Button.jsx';
 import { ProductImage } from '../../components/ui/ProductImage.jsx';
@@ -162,6 +162,9 @@ export default function OrderConfirmationPage() {
                 Continue shopping
               </Button>
             </div>
+            <Link to="/orders" className={`${styles.allOrders} no-print`}>
+              View all your orders
+            </Link>
           </OrderSummary>
         </aside>
       </div>

@@ -185,3 +185,13 @@
     transform: scale(1);
   }
 }
+
+.allOrders {
+  display: block;
+  margin-top: var(--sp-3);
+  text-align: center;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  color: var(--text-muted);
+  text-decoration: underline;
+}

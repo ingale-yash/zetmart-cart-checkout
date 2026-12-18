@@ -4,6 +4,7 @@ import { useCart } from '../../hooks/useCart.js';
 import { useCartDrawer } from '../../features/cart/CartDrawerContext.jsx';
 import { CartIcon, SearchIcon } from '../ui/icons.jsx';
 import { Logo } from './Logo.jsx';
+import { AccountMenu } from './AccountMenu.jsx';
 import styles from './Header.module.css';
 
 /** Search box; remounted (via key) whenever the URL search term changes. */
@@ -52,21 +53,24 @@ export function Header() {
 
         <SearchForm key={initialTerm} initialTerm={initialTerm} />
 
-        <button
-          type="button"
-          className={styles.cartBtn}
-          onClick={open}
-          aria-label={`Open cart, ${count} item${count === 1 ? '' : 's'}`}
-          data-testid="header-cart-button"
-        >
-          <CartIcon size={22} />
-          <span className={styles.cartLabel}>Cart</span>
-          {count > 0 ? (
-            <span className={styles.badge} data-testid="cart-count">
-              {count > 99 ? '99+' : count}
-            </span>
-          ) : null}
-        </button>
+        <div className={styles.actions}>
+          <AccountMenu />
+          <button
+            type="button"
+            className={styles.cartBtn}
+            onClick={open}
+            aria-label={`Open cart, ${count} item${count === 1 ? '' : 's'}`}
+            data-testid="header-cart-button"
+          >
+            <CartIcon size={22} />
+            <span className={styles.cartLabel}>Cart</span>
+            {count > 0 ? (
+              <span className={styles.badge} data-testid="cart-count">
+                {count > 99 ? '99+' : count}
+              </span>
+            ) : null}
+          </button>
+        </div>
       </div>
     </header>
   );

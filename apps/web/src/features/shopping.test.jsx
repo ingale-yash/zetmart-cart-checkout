@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderApp } from '../test/renderApp.jsx';
-import { db } from '../test/server.js';
+import { db, signIn } from '../test/server.js';
 
 /** Text content with normalised whitespace (Intl may emit narrow spaces). */
 const text = (el) => el.textContent.replace(/\s/g, ' ');
@@ -92,6 +92,8 @@ describe('product detail + cart', () => {
 });
 
 describe('checkout', () => {
+  beforeEach(() => signIn());
+
   it('redirects to the cart when the cart is empty', async () => {
     const { router } = renderApp('/checkout');
     await waitFor(() => expect(router.state.location.pathname).toBe('/cart'));
@@ -103,6 +105,11 @@ describe('checkout', () => {
     const { router } = renderApp('/checkout');
 
     await screen.findByRole('heading', { name: 'Checkout' });
+    // Contact details come prefilled from the account.
+    expect(screen.getByLabelText('Full name')).toHaveValue('Asha Rao');
+    expect(screen.getByLabelText('Email')).toHaveValue('asha@example.com');
+
+    await user.clear(screen.getByLabelText('Full name'));
     await user.click(screen.getByTestId('place-order'));
 
     expect(await screen.findByText('Full name is required')).toBeInTheDocument();
@@ -111,7 +118,6 @@ describe('checkout', () => {
     expect(screen.getByText('Select a state')).toBeInTheDocument();
 
     await user.type(screen.getByLabelText('Full name'), 'Asha Rao');
-    await user.type(screen.getByLabelText('Email'), 'asha@example.com');
     await user.type(screen.getByLabelText('Mobile number'), '9876543210');
     await user.type(screen.getByLabelText('Address line 1'), '42 Peenya Industrial Area');
     await user.type(screen.getByLabelText('City'), 'Bengaluru');

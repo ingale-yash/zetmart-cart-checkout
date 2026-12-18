@@ -6,6 +6,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { INDIAN_STATES, placeOrderSchema } from '@zetmart/shared';
 import { cartKey, useCart } from '../../hooks/useCart.js';
 import { usePlaceOrder } from '../../hooks/useOrders.js';
+import { useCurrentUser } from '../../hooks/useAuth.js';
 import { Button } from '../../components/ui/Button.jsx';
 import { Skeleton } from '../../components/ui/Skeleton.jsx';
 import { StatusView } from '../../components/ui/StatusView.jsx';
@@ -21,11 +22,12 @@ import { OrderSummary } from '../cart/OrderSummary.jsx';
 import { Field } from './Field.jsx';
 import styles from './CheckoutPage.module.css';
 
-const defaultValues = {
-  customer: { fullName: '', email: '', phone: '' },
+/** Blank form, with contact details prefilled from the signed-in account. */
+const defaultValuesFor = (user) => ({
+  customer: { fullName: user?.name ?? '', email: user?.email ?? '', phone: '' },
   shippingAddress: { line1: '', line2: '', city: '', state: '', pincode: '' },
   notes: '',
-};
+});
 
 /** Read a nested react-hook-form error message by dotted path. */
 const errorAt = (errors, path) =>
@@ -54,6 +56,7 @@ function CheckoutForm({ cart, placeOrder }) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const toast = useToast();
+  const { user } = useCurrentUser();
   const idempotencyKey = useRef(createIdempotencyKey());
   const [formError, setFormError] = useState(null);
 
@@ -62,7 +65,11 @@ function CheckoutForm({ cart, placeOrder }) {
     handleSubmit,
     setError,
     formState: { errors, isSubmitting },
-  } = useForm({ resolver: zodResolver(placeOrderSchema), mode: 'onTouched', defaultValues });
+  } = useForm({
+    resolver: zodResolver(placeOrderSchema),
+    mode: 'onTouched',
+    defaultValues: defaultValuesFor(user),
+  });
 
   const onSubmit = (values) => {
     setFormError(null);

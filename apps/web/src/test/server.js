@@ -14,14 +14,35 @@ const ok = (data, init) => HttpResponse.json({ data }, init);
 const fail = (status, code, message, details) =>
   HttpResponse.json({ error: { code, message, details, requestId: 'test' } }, { status });
 
+export const TEST_ACCOUNT = Object.freeze({
+  id: '65a000000000000000000001',
+  name: 'Asha Rao',
+  email: 'asha@example.com',
+  password: 'Workshop42',
+});
+
 export const db = {
   cart: [],
   orders: new Map(),
+  /** Registered accounts by email (includes passwords: fake server only). */
+  users: new Map(),
+  /** The account signed in to this (single) browser, or null. */
+  currentUser: null,
   reset() {
     this.cart = [];
     this.orders = new Map();
+    this.users = new Map([[TEST_ACCOUNT.email, { ...TEST_ACCOUNT }]]);
+    this.currentUser = null;
   },
 };
+
+/** Start a test already signed in. */
+export function signIn(account = TEST_ACCOUNT) {
+  db.currentUser = { id: account.id, name: account.name, email: account.email };
+}
+
+const publicUser = ({ id, name, email }) => ({ id, name, email });
+const unauthenticated = () => fail(401, 'UNAUTHENTICATED', 'Please sign in to continue');
 
 const productById = (id) => fixtureProducts.find((p) => p.id === id);
 
@@ -53,6 +74,36 @@ export function cartDTO() {
 }
 
 export const handlers = [
+  http.get(api('/auth/me'), () => ok({ user: db.currentUser })),
+  http.post(api('/auth/register'), async ({ request }) => {
+    const { name, email, password } = await request.json();
+    const key = email.trim().toLowerCase();
+    if (db.users.has(key)) {
+      return fail(409, 'EMAIL_TAKEN', 'An account with this email already exists');
+    }
+    const user = {
+      id: `65a00000000000000000${String(db.users.size + 1).padStart(4, '0')}`,
+      name,
+      email: key,
+      password,
+    };
+    db.users.set(key, user);
+    db.currentUser = publicUser(user);
+    return ok({ user: db.currentUser }, { status: 201 });
+  }),
+  http.post(api('/auth/login'), async ({ request }) => {
+    const { email, password } = await request.json();
+    const user = db.users.get(email.trim().toLowerCase());
+    if (!user || user.password !== password) {
+      return fail(401, 'INVALID_CREDENTIALS', 'Incorrect email or password');
+    }
+    db.currentUser = publicUser(user);
+    return ok({ user: db.currentUser });
+  }),
+  http.post(api('/auth/logout'), () => {
+    db.currentUser = null;
+    return ok({ user: null });
+  }),
   http.get(api('/products'), ({ request }) => {
     const url = new URL(request.url);
     const category = url.searchParams.get('category');
@@ -100,7 +151,13 @@ export const handlers = [
     db.cart = db.cart.filter((l) => l.productId !== params.productId);
     return ok(cartDTO());
   }),
+  http.get(api('/orders'), () => {
+    if (!db.currentUser) return unauthenticated();
+    const items = [...db.orders.values()].reverse();
+    return ok({ items, pagination: { page: 1, limit: 10, total: items.length, totalPages: 1 } });
+  }),
   http.post(api('/orders'), async ({ request }) => {
+    if (!db.currentUser) return unauthenticated();
     const body = await request.json();
     if (!request.headers.get('Idempotency-Key'))
       return fail(400, 'VALIDATION_ERROR', 'Missing key');
@@ -130,6 +187,7 @@ export const handlers = [
     return ok(order, { status: 201 });
   }),
   http.get(api('/orders/:orderNumber'), ({ params }) => {
+    if (!db.currentUser) return unauthenticated();
     const order = db.orders.get(params.orderNumber);
     return order ? ok(order) : fail(404, 'NOT_FOUND', 'Order not found');
   }),
