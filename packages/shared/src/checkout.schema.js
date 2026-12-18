@@ -11,18 +11,24 @@ const requiredText = (label, min, max) =>
     .min(min, `${label} must be at least ${min} characters`)
     .max(max, `${label} must be at most ${max} characters`);
 
+/** Person's name, shared by checkout and account sign-up. */
+export const fullNameField = requiredText('Full name', 2, 80).regex(
+  NAME_RE,
+  'Full name can only contain letters, spaces, dots, apostrophes and hyphens',
+);
+
+/** Normalised (trimmed, lower-cased) email address. */
+export const emailField = z
+  .string({ error: 'Email is required' })
+  .trim()
+  .toLowerCase()
+  .min(1, 'Email is required')
+  .max(254, 'Email is too long')
+  .pipe(z.email('Enter a valid email address'));
+
 export const customerSchema = z.strictObject({
-  fullName: requiredText('Full name', 2, 80).regex(
-    NAME_RE,
-    'Full name can only contain letters, spaces, dots, apostrophes and hyphens',
-  ),
-  email: z
-    .string({ error: 'Email is required' })
-    .trim()
-    .toLowerCase()
-    .min(1, 'Email is required')
-    .max(254, 'Email is too long')
-    .pipe(z.email('Enter a valid email address')),
+  fullName: fullNameField,
+  email: emailField,
   phone: z
     .string({ error: 'Mobile number is required' })
     .trim()
