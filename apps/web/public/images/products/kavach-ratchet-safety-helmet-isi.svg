@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" role="img" aria-label="Kavach Ratchet Safety Helmet (IS 2925)">
+  <defs>
+    <pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse">
+      <path d="M20 0H0V20" fill="none" stroke="#3b82c4" stroke-opacity="0.12" stroke-width="1"/>
+    </pattern>
+  </defs>
+  <rect width="400" height="400" fill="#eef3f9"/>
+  <rect width="400" height="400" fill="url(#grid)"/>
+  <circle cx="200" cy="195" r="150" fill="#fff" fill-opacity="0.55"/>
+  
+    <g stroke="#0f1c2e" stroke-width="6" stroke-linejoin="round" stroke-linecap="round">
+      <path d="M95 250 a105 105 0 0 1 210 0z" fill="#f76707"/>
+      <path d="M200 145 v105 M160 160 l10 90 M240 160 l-10 90" stroke="#fff" stroke-width="6"/>
+      <path d="M70 250 h260 a10 10 0 0 1 0 22 h-260 a10 10 0 0 1 0 -22z" fill="#fff"/>
+      <rect x="170" y="290" width="60" height="16" rx="8" fill="#d9dfe7"/>
+    </g>
+  <g font-family="ui-monospace, Menlo, Consolas, monospace" font-size="15" fill="#5b6b80">
+    <text x="20" y="32">SG-KV-HLM</text>
+    <text x="380" y="380" text-anchor="end">KAVACH SAFETY</text>
+  </g>
+  <path d="M20 372 h60 M20 366 v12 M80 366 v12" stroke="#5b6b80" stroke-width="1.5"/>
+</svg>

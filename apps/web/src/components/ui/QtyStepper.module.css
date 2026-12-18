@@ -1,0 +1,47 @@
+.stepper {
+  display: inline-flex;
+  align-items: stretch;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  overflow: hidden;
+}
+
+.md {
+  height: 42px;
+}
+.sm {
+  height: 34px;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  background: none;
+  border: 0;
+  color: var(--text);
+  transition: background-color var(--dur) var(--ease);
+}
+.sm .btn {
+  width: 32px;
+}
+
+.btn:hover:not(:disabled) {
+  background: var(--surface-muted);
+}
+
+.btn:disabled {
+  color: var(--c-steel-300);
+  cursor: not-allowed;
+}
+
+.value {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 40px;
+  font-weight: 650;
+  border-inline: 1px solid var(--border);
+}

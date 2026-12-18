@@ -1,0 +1,22 @@
+.notices {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  margin-bottom: var(--sp-4);
+}
+
+.notices li {
+  display: flex;
+  gap: var(--sp-2);
+  align-items: flex-start;
+  padding: var(--sp-3);
+  border-radius: var(--radius-sm);
+  background: var(--c-warning-100);
+  color: var(--c-warning-600);
+  font-size: var(--fs-sm);
+}
+
+.notices svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+}

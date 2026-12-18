@@ -1,0 +1,31 @@
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: var(--fs-xs);
+  font-weight: 650;
+  letter-spacing: 0.01em;
+}
+
+.badge::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.in {
+  background: var(--c-success-100);
+  color: var(--c-success-600);
+}
+.low {
+  background: var(--c-warning-100);
+  color: var(--c-warning-600);
+}
+.out {
+  background: var(--c-danger-100);
+  color: var(--c-danger-600);
+}

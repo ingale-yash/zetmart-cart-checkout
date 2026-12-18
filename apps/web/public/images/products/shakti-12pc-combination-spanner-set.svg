@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" role="img" aria-label="Shakti 12-pc Chrome Vanadium Combination Spanner Set (6–22 mm)">
+  <defs>
+    <pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse">
+      <path d="M20 0H0V20" fill="none" stroke="#3b82c4" stroke-opacity="0.12" stroke-width="1"/>
+    </pattern>
+  </defs>
+  <rect width="400" height="400" fill="#eef3f9"/>
+  <rect width="400" height="400" fill="url(#grid)"/>
+  <circle cx="200" cy="195" r="150" fill="#fff" fill-opacity="0.55"/>
+  
+    <g stroke="#0f1c2e" stroke-width="6" stroke-linejoin="round" stroke-linecap="round" transform="rotate(-6 200 200)">
+      <path d="M110 170 a45 45 0 1 1 30 70 l110 0 a45 45 0 1 1 0 -50 l-110 0 a45 45 0 0 1 -30 -20z" fill="#fff"/>
+      <circle cx="98" cy="205" r="18" fill="#f76707"/>
+      <path d="M300 182 l20 -12 v60 l-20 -12" fill="#d9dfe7"/>
+      <path d="M160 205 h80" stroke="#5b6b80" stroke-width="4" stroke-dasharray="6 8"/>
+    </g>
+  <g font-family="ui-monospace, Menlo, Consolas, monospace" font-size="15" fill="#5b6b80">
+    <text x="20" y="32">HT-SK-CS12</text>
+    <text x="380" y="380" text-anchor="end">SHAKTI TOOLS</text>
+  </g>
+  <path d="M20 372 h60 M20 366 v12 M80 366 v12" stroke="#5b6b80" stroke-width="1.5"/>
+</svg>

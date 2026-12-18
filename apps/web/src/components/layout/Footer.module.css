@@ -1,0 +1,31 @@
+.footer {
+  margin-top: auto;
+  background: var(--c-navy-950);
+  color: var(--c-steel-300);
+  font-size: var(--fs-sm);
+}
+
+.inner {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  padding-block: var(--sp-5);
+}
+
+.perks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2) var(--sp-5);
+  color: var(--c-steel-200);
+}
+
+.perks li {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.note {
+  color: var(--c-steel-400);
+  font-size: var(--fs-xs);
+}

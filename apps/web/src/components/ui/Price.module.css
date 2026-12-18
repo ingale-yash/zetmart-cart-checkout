@@ -1,0 +1,36 @@
+.price {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px var(--sp-2);
+}
+
+.current {
+  font-weight: 750;
+  color: var(--text);
+}
+
+.mrp {
+  color: var(--text-muted);
+  font-size: 0.85em;
+}
+
+.off {
+  color: var(--c-success-600);
+  font-weight: 650;
+  font-size: 0.85em;
+}
+
+.sm .current {
+  font-size: var(--fs-md);
+}
+.md .current {
+  font-size: var(--fs-lg);
+}
+.lg .current {
+  font-size: var(--fs-3xl);
+}
+.lg .mrp,
+.lg .off {
+  font-size: var(--fs-md);
+}
