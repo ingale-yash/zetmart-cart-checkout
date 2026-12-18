@@ -325,11 +325,11 @@ flowchart LR
   R --> A[(MongoDB Atlas<br/>M0 replica set)]
 ```
 
-| Piece    | Service                   | Config file                    |
-| -------- | ------------------------- | ------------------------------ |
-| Frontend | Vercel (static + CDN)     | [`vercel.json`](vercel.json)   |
-| API      | Render web service (free) | [`render.yaml`](render.yaml)   |
-| Database | MongoDB Atlas M0 (free)   | `MONGODB_URI` secret on Render |
+| Piece    | Service                   | Config file                                    |
+| -------- | ------------------------- | ---------------------------------------------- |
+| Frontend | Vercel (static + CDN)     | [`apps/web/vercel.json`](apps/web/vercel.json) |
+| API      | Render web service (free) | [`render.yaml`](render.yaml)                   |
+| Database | MongoDB Atlas M0 (free)   | `MONGODB_URI` secret on Render                 |
 
 **Why `/api` is proxied through Vercel:** the browser only ever talks to the Vercel
 domain, so the session and cart cookies are first-party (`SameSite=Lax`). Calling
@@ -344,8 +344,8 @@ Safari and Firefox block. No CORS is needed either.
    `MONGODB_URI="mongodb+srv://…/zetmart" npm run seed`.
 2. **Render:** _New → Blueprint_, pick this repository, and paste `MONGODB_URI` when
    asked. Health check: `/api/v1/health`.
-3. **Vercel:** set the Render URL as the `/api` rewrite destination in `vercel.json`,
-   then _Add New → Project_ and import the repository (settings come from `vercel.json`).
+3. **Vercel:** set the Render URL as the `/api` rewrite destination in `apps/web/vercel.json`,
+   then _Add New → Project_, import the repository and choose **web → Import single project** (Root Directory `apps/web`; settings come from its `vercel.json`).
 4. **Verify:** `BASE_URL=https://<your-app>.vercel.app npm run e2e`.
 
 Both services redeploy automatically on every push to `main`.
