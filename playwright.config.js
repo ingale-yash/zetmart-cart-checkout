@@ -3,6 +3,9 @@ import { defineConfig, devices } from '@playwright/test';
 const PORT = Number(process.env.E2E_PORT ?? 4100);
 // Set BASE_URL to run the same specs against any deployed environment.
 const externalBaseUrl = process.env.BASE_URL;
+// Uses the locally installed Google Chrome by default (no browser download);
+// set PW_CHANNEL=chromium after `npm run e2e:install` to use bundled Chromium.
+const channel = process.env.PW_CHANNEL ?? 'chrome';
 
 export default defineConfig({
   testDir: './e2e',
@@ -20,8 +23,8 @@ export default defineConfig({
     locale: 'en-IN',
   },
   projects: [
-    { name: 'desktop-chromium', use: { ...devices['Desktop Chrome'] } },
-    { name: 'mobile-chromium', use: { ...devices['Pixel 7'] } },
+    { name: 'desktop-chrome', use: { ...devices['Desktop Chrome'], channel } },
+    { name: 'mobile-chrome', use: { ...devices['Pixel 7'], channel } },
   ],
   webServer: externalBaseUrl
     ? undefined
