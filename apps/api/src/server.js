@@ -6,8 +6,7 @@ import { Database } from './config/db.js';
 import { createApp } from './app.js';
 import { seedProducts } from './seed/seed.js';
 import { Product } from './modules/products/product.model.js';
-import { Cart } from './modules/cart/cart.model.js';
-import { Order } from './modules/orders/order.model.js';
+import { initModels } from './models.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const defaultWebDist = path.resolve(here, '../../web/dist');
@@ -17,7 +16,7 @@ async function main() {
   const { embedded } = await database.connect({ uri: env.MONGODB_URI });
 
   // Make sure indexes exist before taking traffic (unique keys back idempotency).
-  await Promise.all([Product.init(), Cart.init(), Order.init()]);
+  await initModels();
 
   if (embedded && (await Product.estimatedDocumentCount()) === 0) {
     const result = await seedProducts();

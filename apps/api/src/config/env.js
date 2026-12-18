@@ -27,6 +27,8 @@ const EnvSchema = z.object({
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).optional(),
   RATE_LIMIT_PER_MIN: z.coerce.number().int().positive().default(300),
   ORDER_RATE_LIMIT_PER_MIN: z.coerce.number().int().positive().default(20),
+  /** Sign-in / sign-up attempts per minute per IP (brute-force protection). */
+  AUTH_RATE_LIMIT_PER_MIN: z.coerce.number().int().positive().default(10),
   /** Directory of the built React app to serve (production single-origin deploy). */
   WEB_DIST_DIR: z.string().optional(),
 });

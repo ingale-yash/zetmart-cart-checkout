@@ -26,11 +26,19 @@ export const openApiDocument = {
     title: 'ZetMart Industrial Supply API',
     version: '1.0.0',
     description:
-      'Catalogue, cart and checkout API. Amounts are integers in **paise** (₹1 = 100 paise). ' +
-      'The cart is tied to an anonymous httpOnly `cartId` cookie that the API sets automatically.',
+      'Catalogue, cart, accounts and checkout API. Amounts are integers in **paise** (₹1 = 100 paise).\n\n' +
+      '**Sessions:** guests get an anonymous httpOnly `cartId` cookie automatically. ' +
+      '`POST /auth/register` or `/auth/login` sets an httpOnly `sid` session cookie and moves the ' +
+      'guest cart into the account. Orders require a signed-in account.',
   },
   servers: [{ url: '/api/v1' }],
-  tags: [{ name: 'Health' }, { name: 'Products' }, { name: 'Cart' }, { name: 'Orders' }],
+  tags: [
+    { name: 'Health' },
+    { name: 'Auth' },
+    { name: 'Products' },
+    { name: 'Cart' },
+    { name: 'Orders' },
+  ],
   paths: {
     '/health': {
       get: {
@@ -176,8 +184,79 @@ export const openApiDocument = {
         responses: { 200: json(dataOf(ref('Cart'))) },
       },
     },
-    '/orders': {
+    '/auth/register': {
       post: {
+        tags: ['Auth'],
+        summary: 'Create an account and sign in (sets the `sid` cookie; merges the guest cart)',
+        requestBody: {
+          required: true,
+          content: { 'application/json': { schema: ref('RegisterRequest') } },
+        },
+        responses: {
+          201: json(dataOf(ref('AuthResult')), 'Account created and signed in'),
+          400: errorResponse('Validation failed (e.g. weak password)'),
+          409: errorResponse('EMAIL_TAKEN'),
+          429: errorResponse('Rate limited'),
+        },
+      },
+    },
+    '/auth/login': {
+      post: {
+        tags: ['Auth'],
+        summary: 'Sign in (sets the `sid` cookie; merges the guest cart into the account)',
+        requestBody: {
+          required: true,
+          content: { 'application/json': { schema: ref('LoginRequest') } },
+        },
+        responses: {
+          200: json(dataOf(ref('AuthResult')), 'Signed in'),
+          401: errorResponse('INVALID_CREDENTIALS (same response for unknown email)'),
+          429: errorResponse('Rate limited (brute-force protection)'),
+        },
+      },
+    },
+    '/auth/logout': {
+      post: {
+        tags: ['Auth'],
+        summary: 'Sign out (revokes the session server-side and clears the cookie)',
+        responses: { 200: json(dataOf(ref('AuthResult')), '`{ user: null }`') },
+      },
+    },
+    '/auth/me': {
+      get: {
+        tags: ['Auth'],
+        summary: 'Current user, or `{ user: null }` for guests',
+        responses: { 200: json(dataOf(ref('AuthResult'))) },
+      },
+    },
+    '/orders': {
+      get: {
+        tags: ['Orders'],
+        summary: "The signed-in user's orders, newest first",
+        security: [{ sessionCookie: [] }],
+        parameters: [
+          { name: 'page', in: 'query', schema: { type: 'integer', minimum: 1, default: 1 } },
+          {
+            name: 'limit',
+            in: 'query',
+            schema: { type: 'integer', minimum: 1, maximum: 50, default: 10 },
+          },
+        ],
+        responses: {
+          200: json(
+            dataOf({
+              type: 'object',
+              properties: {
+                items: { type: 'array', items: ref('Order') },
+                pagination: ref('Pagination'),
+              },
+            }),
+          ),
+          401: errorResponse('Not signed in'),
+        },
+      },
+      post: {
+        security: [{ sessionCookie: [] }],
         tags: ['Orders'],
         summary: 'Place an order from the current cart (no payment: pay on delivery)',
         parameters: [
@@ -201,6 +280,7 @@ export const openApiDocument = {
             'Replay of an already placed order (same Idempotency-Key)',
           ),
           400: errorResponse('Validation failed / empty cart'),
+          401: errorResponse('Not signed in'),
           409: errorResponse('Insufficient stock / price changed / key reused'),
           429: errorResponse('Rate limited'),
         },
@@ -209,7 +289,8 @@ export const openApiDocument = {
     '/orders/{orderNumber}': {
       get: {
         tags: ['Orders'],
-        summary: 'Order summary (only visible to the session that placed it)',
+        summary: 'Order summary (only visible to the account that placed it)',
+        security: [{ sessionCookie: [] }],
         parameters: [
           {
             name: 'orderNumber',
@@ -218,12 +299,56 @@ export const openApiDocument = {
             schema: { type: 'string', example: 'ZW-20261218-7KQ2MX' },
           },
         ],
-        responses: { 200: json(dataOf(ref('Order'))), 404: errorResponse('Not found') },
+        responses: {
+          200: json(dataOf(ref('Order'))),
+          401: errorResponse('Not signed in'),
+          404: errorResponse("Not found (also for other accounts' orders)"),
+        },
       },
     },
   },
   components: {
+    securitySchemes: {
+      sessionCookie: { type: 'apiKey', in: 'cookie', name: 'sid' },
+    },
     schemas: {
+      User: {
+        type: 'object',
+        properties: {
+          id: { type: 'string' },
+          name: { type: 'string', example: 'Asha Rao' },
+          email: { type: 'string', format: 'email' },
+        },
+      },
+      AuthResult: {
+        type: 'object',
+        properties: { user: { oneOf: [ref('User'), { type: 'null' }] } },
+      },
+      RegisterRequest: {
+        type: 'object',
+        required: ['name', 'email', 'password'],
+        additionalProperties: false,
+        properties: {
+          name: { type: 'string', minLength: 2, maxLength: 80, example: 'Asha Rao' },
+          email: { type: 'string', format: 'email', example: 'asha.rao@example.com' },
+          password: {
+            type: 'string',
+            minLength: 8,
+            maxLength: 72,
+            description: 'At least one letter and one digit',
+            example: 'Workshop42',
+          },
+        },
+      },
+      LoginRequest: {
+        type: 'object',
+        required: ['email', 'password'],
+        additionalProperties: false,
+        properties: {
+          email: { type: 'string', format: 'email', example: 'asha.rao@example.com' },
+          password: { type: 'string', example: 'Workshop42' },
+        },
+      },
       Category: {
         type: 'string',
         enum: ['Power Tools', 'Hand Tools', 'Fasteners', 'Electronics & Components', 'Safety Gear'],

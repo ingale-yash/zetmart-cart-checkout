@@ -17,3 +17,8 @@ export const idempotencyKeyHeader = z
   .min(8, 'Idempotency-Key must be 8-100 characters')
   .max(100, 'Idempotency-Key must be 8-100 characters')
   .regex(/^[A-Za-z0-9_-]+$/, 'Idempotency-Key may contain only letters, digits, "-" and "_"');
+
+export const listOrdersQuery = z.object({
+  page: z.coerce.number().int().min(1).max(1000).default(1),
+  limit: z.coerce.number().int().min(1).max(50).default(10),
+});

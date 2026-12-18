@@ -29,8 +29,10 @@ const orderSchema = new mongoose.Schema(
   {
     orderNumber: { type: String, required: true, unique: true },
     idempotencyKey: { type: String, required: true, unique: true },
-    /** Anonymous session (cart id) that placed the order; only it may view the order. */
-    sessionId: { type: String, required: true, index: true },
+    /** Account that placed the order; only it may view the order. */
+    user: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
+    /** Cart the order was created from (used to match idempotent retries). */
+    sessionId: { type: String, required: true },
     items: {
       type: [orderItemSchema],
       validate: [(v) => v.length > 0, 'An order needs at least one item'],
@@ -62,5 +64,8 @@ const orderSchema = new mongoose.Schema(
   },
   { timestamps: true, versionKey: false },
 );
+
+// "My orders": newest first per account.
+orderSchema.index({ user: 1, createdAt: -1 });
 
 export const Order = mongoose.models.Order ?? mongoose.model('Order', orderSchema);

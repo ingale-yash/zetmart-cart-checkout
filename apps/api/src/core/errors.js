@@ -48,3 +48,10 @@ export class InsufficientStockError extends ConflictError {
     super('Some items do not have enough stock', 'INSUFFICIENT_STOCK', { items });
   }
 }
+
+/** The request needs a signed-in user (or the credentials were wrong). */
+export class UnauthorizedError extends AppError {
+  constructor(message = 'Please sign in to continue', code = 'UNAUTHENTICATED') {
+    super(message, { status: 401, code });
+  }
+}

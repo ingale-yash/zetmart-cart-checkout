@@ -1,7 +1,7 @@
+import request from 'supertest';
 import { Database } from '../../src/config/db.js';
+import { initModels, models } from '../../src/models.js';
 import { Product } from '../../src/modules/products/product.model.js';
-import { Cart } from '../../src/modules/cart/cart.model.js';
-import { Order } from '../../src/modules/orders/order.model.js';
 import { seedProducts } from '../../src/seed/seed.js';
 import { loadEnv } from '../../src/config/env.js';
 
@@ -9,13 +9,13 @@ import { loadEnv } from '../../src/config/env.js';
 export async function startTestDb() {
   const db = new Database();
   await db.connect({ persistDir: null });
-  await Promise.all([Product.init(), Cart.init(), Order.init()]);
+  await initModels();
   return db;
 }
 
 /** Wipe all collections and load the seed catalogue. */
 export async function resetAndSeed() {
-  await Promise.all([Product.deleteMany({}), Cart.deleteMany({}), Order.deleteMany({})]);
+  await Promise.all(Object.values(models).map((model) => model.deleteMany({})));
   await seedProducts();
 }
 
@@ -26,6 +26,7 @@ export function testEnv(overrides = {}) {
       NODE_ENV: 'test',
       RATE_LIMIT_PER_MIN: '10000',
       ORDER_RATE_LIMIT_PER_MIN: '10000',
+      AUTH_RATE_LIMIT_PER_MIN: '10000',
       ...overrides,
     }),
   };
@@ -55,3 +56,27 @@ export const validCheckout = () => ({
     pincode: '560058',
   },
 });
+
+export const TEST_PASSWORD = 'Workshop42';
+let userSeq = 0;
+
+/** A unique, valid sign-up payload. */
+export const newAccount = (overrides = {}) => {
+  userSeq += 1;
+  return {
+    name: 'Asha Rao',
+    email: `buyer${userSeq}.${Date.now()}@example.com`,
+    password: TEST_PASSWORD,
+    ...overrides,
+  };
+};
+
+/**
+ * A supertest agent (keeps cookies) that is signed in to a brand-new account.
+ * @param {import('express').Express} app
+ */
+export async function signedInAgent(app, overrides = {}) {
+  const agent = request.agent(app);
+  await agent.post('/api/v1/auth/register').send(newAccount(overrides)).expect(201);
+  return agent;
+}

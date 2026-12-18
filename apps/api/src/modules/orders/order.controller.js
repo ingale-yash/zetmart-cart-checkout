@@ -25,6 +25,7 @@ export class OrderController extends BaseController {
     }
 
     const { order, replayed } = await this.#service.placeOrder({
+      userId: req.user.id,
       cartId: req.cartId,
       idempotencyKey: key.data,
       ...req.validated.body,
@@ -38,7 +39,11 @@ export class OrderController extends BaseController {
   async getByOrderNumber(req, res) {
     this.ok(
       res,
-      await this.#service.getByOrderNumber(req.validated.params.orderNumber, req.cartId),
+      await this.#service.getByOrderNumber(req.validated.params.orderNumber, req.user.id),
     );
+  }
+
+  async listMine(req, res) {
+    this.ok(res, await this.#service.listForUser(req.user.id, req.validated.query));
   }
 }

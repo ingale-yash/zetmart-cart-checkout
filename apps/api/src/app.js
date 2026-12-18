@@ -12,6 +12,9 @@ import mongoose from 'mongoose';
 import { logger as defaultLogger } from './config/logger.js';
 import { createContainer } from './container.js';
 import { cartSession } from './middleware/cartSession.js';
+import { authenticate } from './middleware/authenticate.js';
+import { PasswordHasher, TEST_SCRYPT } from './modules/auth/PasswordHasher.js';
+import { authRoutes } from './modules/auth/auth.routes.js';
 import { createRateLimiter } from './middleware/rateLimit.js';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
 import { productRoutes } from './modules/products/product.routes.js';
@@ -29,9 +32,11 @@ const REQUEST_ID_RE = /^[A-Za-z0-9-]{8,64}$/;
  *   container?: ReturnType<typeof createContainer>,
  *   logger?: import('pino').Logger }} options
  */
-export function createApp({ env, container = createContainer(), logger = defaultLogger }) {
+export function createApp({ env, container = defaultContainer(env), logger = defaultLogger }) {
   const app = express();
-  const { productController, cartController, orderController } = container.controllers;
+  const { productController, cartController, orderController, authController } =
+    container.controllers;
+  const secure = env.isProduction;
 
   app.disable('x-powered-by');
   app.set('trust proxy', 1); // correct client IPs behind one reverse proxy (rate limiting)
@@ -79,11 +84,22 @@ export function createApp({ env, container = createContainer(), logger = default
     });
   });
 
+  api.use(authenticate(container.services.authService, { secure }));
+
+  api.use(
+    '/auth',
+    authRoutes(authController, {
+      credentialsLimiter: createRateLimiter({
+        perMinute: env.AUTH_RATE_LIMIT_PER_MIN,
+        name: 'sign-in',
+      }),
+    }),
+  );
   api.use('/products', productRoutes(productController));
-  api.use('/cart', cartSession({ secure: env.isProduction }), cartRoutes(cartController));
+  api.use('/cart', cartSession({ secure }), cartRoutes(cartController));
   api.use(
     '/orders',
-    cartSession({ secure: env.isProduction }),
+    cartSession({ secure }),
     orderRoutes(orderController, {
       placeOrderLimiter: createRateLimiter({
         perMinute: env.ORDER_RATE_LIMIT_PER_MIN,
@@ -128,4 +144,16 @@ export function createApp({ env, container = createContainer(), logger = default
 
   app.use(errorHandler);
   return app;
+}
+
+/**
+ * Production wiring: strong password hashing and Secure cookies. Only the test
+ * environment gets cheap hashing so the suite stays fast.
+ * @param {ReturnType<typeof import('./config/env.js').loadEnv>} env
+ */
+function defaultContainer(env) {
+  return createContainer({
+    secureCookies: env.isProduction,
+    ...(env.isTest ? { passwordHasher: new PasswordHasher(TEST_SCRYPT) } : {}),
+  });
 }

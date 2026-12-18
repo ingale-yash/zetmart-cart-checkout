@@ -129,6 +129,44 @@ export class CartService {
     return this.getCart(cartId);
   }
 
+  /**
+   * Move a guest cart into another cart (used when a visitor signs in).
+   * Quantities of the same product are added together, then clamped to what is
+   * in stock; unavailable products are dropped. The guest cart is emptied.
+   * @param {string} fromCartId
+   * @param {string} toCartId
+   */
+  async mergeCarts(fromCartId, toCartId) {
+    if (fromCartId === toCartId) return;
+    const from = await this.#carts.findByCartId(fromCartId);
+    if (!from?.items?.length) return;
+    const to = await this.#carts.findByCartId(toCartId);
+
+    // Keep the account's existing lines first, then new lines in the order they were added.
+    const merged = new Map();
+    for (const item of [...(to?.items ?? []), ...from.items]) {
+      const key = String(item.product);
+      const prev = merged.get(key);
+      merged.set(key, {
+        product: item.product,
+        quantity: (prev?.quantity ?? 0) + item.quantity,
+        addedAt: prev?.addedAt ?? item.addedAt ?? new Date(),
+      });
+    }
+
+    const products = await this.#products.findManyByIds([...merged.keys()]);
+    const byId = new Map(products.map((p) => [String(p._id), p]));
+    const items = [];
+    for (const [key, item] of merged) {
+      const product = byId.get(key);
+      const max = product?.isActive ? CartService.maxQuantityFor(product) : 0;
+      if (max > 0) items.push({ ...item, quantity: Math.min(item.quantity, max) });
+    }
+
+    await this.#carts.saveItems(toCartId, items.slice(0, MAX_CART_LINES));
+    await this.#carts.clear(fromCartId);
+  }
+
   async #requireActiveProduct(productId) {
     const product = await this.#products.findById(productId);
     if (!product || !product.isActive) throw new NotFoundError('Product');

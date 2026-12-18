@@ -79,8 +79,8 @@ export class OrderService {
   }
 
   /**
-   * Place an order from the session's cart.
-   * @param {{ cartId: string, idempotencyKey: string, customer: object, shippingAddress: object,
+   * Place an order from the signed-in user's cart.
+   * @param {{ userId: string, cartId: string, idempotencyKey: string, customer: object, shippingAddress: object,
    *   notes?: string, expectedGrandTotalPaise?: number }} input
    * @returns {Promise<{ order: ReturnType<typeof toOrderDTO>, replayed: boolean }>}
    */
@@ -106,13 +106,26 @@ export class OrderService {
 
   /**
    * @param {string} orderNumber
-   * @param {string} cartId the requesting session; orders are private to it
+   * @param {string} userId the requesting account; orders are private to it
    */
-  async getByOrderNumber(orderNumber, cartId) {
+  async getByOrderNumber(orderNumber, userId) {
     const order = await this.#orders.findByOrderNumber(orderNumber);
-    // 404 (not 403) for other sessions' orders so order numbers cannot be probed.
-    if (!order || order.sessionId !== cartId) throw new NotFoundError('Order');
+    // 404 (not 403) for other accounts' orders so order numbers cannot be probed.
+    if (!order || String(order.user) !== userId) throw new NotFoundError('Order');
     return toOrderDTO(order);
+  }
+
+  /**
+   * The user's order history, newest first.
+   * @param {string} userId
+   * @param {{ page: number, limit: number }} paging
+   */
+  async listForUser(userId, { page, limit }) {
+    const { items, total } = await this.#orders.findByUser(userId, { page, limit });
+    return {
+      items: items.map(toOrderDTO),
+      pagination: { page, limit, total, totalPages: Math.max(1, Math.ceil(total / limit)) },
+    };
   }
 
   async #findReplay(idempotencyKey, cartId, session) {
@@ -132,7 +145,7 @@ export class OrderService {
    * @returns {Promise<{ order: ReturnType<typeof toOrderDTO>, replayed: boolean }>}
    */
   async #createOrder(
-    { cartId, idempotencyKey, customer, shippingAddress, notes, expectedGrandTotalPaise },
+    { userId, cartId, idempotencyKey, customer, shippingAddress, notes, expectedGrandTotalPaise },
     session,
   ) {
     // Re-check inside the transaction: if a concurrent request with the same key
@@ -200,6 +213,7 @@ export class OrderService {
       {
         orderNumber: generateOrderNumber(),
         idempotencyKey,
+        user: userId,
         sessionId: cartId,
         items: lines.map(({ product, quantity }) => ({
           product: product._id,

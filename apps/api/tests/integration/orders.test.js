@@ -11,6 +11,7 @@ import {
   resetAndSeed,
   startTestDb,
   testEnv,
+  signedInAgent,
   validCheckout,
 } from '../helpers/testDb.js';
 
@@ -32,7 +33,7 @@ afterAll(() => db.disconnect());
 beforeEach(async () => {
   await resetAndSeed();
   for (const [key, slug] of Object.entries(SLUGS)) ids[key] = await productIdOf(slug);
-  agent = request.agent(app);
+  agent = await signedInAgent(app);
 });
 
 async function fillCart(a = agent) {
@@ -131,11 +132,11 @@ describe('POST /api/v1/orders', () => {
     expect(await stockOf(ids.drill)).toBe(38);
   });
 
-  it('rejects reuse of an idempotency key from another session', async () => {
+  it('rejects reuse of an idempotency key from another account', async () => {
     await fillCart();
     const key = randomUUID();
     await placeOrder(agent, validCheckout(), key).expect(201);
-    const other = request.agent(app);
+    const other = await signedInAgent(app);
     await fillCart(other);
     const res = await placeOrder(other, validCheckout(), key).expect(409);
     expect(res.body.error.code).toBe('IDEMPOTENCY_KEY_REUSED');
@@ -162,8 +163,8 @@ describe('POST /api/v1/orders', () => {
   });
 
   it('never oversells when two customers race for the last units', async () => {
-    const a = request.agent(app);
-    const b = request.agent(app);
+    const a = await signedInAgent(app);
+    const b = await signedInAgent(app);
     await a
       .post('/api/v1/cart/items')
       .send({ productId: ids.rotaryHammer, quantity: 2 })
@@ -200,21 +201,67 @@ describe('POST /api/v1/orders', () => {
 });
 
 describe('GET /api/v1/orders/:orderNumber', () => {
-  it('returns the order summary to the session that placed it', async () => {
+  it('returns the order summary to its owner', async () => {
     await fillCart();
     const placed = await placeOrder(agent).expect(201);
     const res = await agent.get(`/api/v1/orders/${placed.body.data.orderNumber}`).expect(200);
     expect(res.body.data).toEqual(placed.body.data);
   });
 
-  it('hides orders from other sessions (404, not 403)', async () => {
+  it('returns the order summary to the account that placed it', async () => {
     await fillCart();
     const placed = await placeOrder(agent).expect(201);
-    await request(app).get(`/api/v1/orders/${placed.body.data.orderNumber}`).expect(404);
+    const orderNumber = placed.body.data.orderNumber;
+
+    // Another signed-in customer: 404 (not 403) so order numbers cannot be probed.
+    const other = await signedInAgent(app);
+    await other.get(`/api/v1/orders/${orderNumber}`).expect(404);
+    // A guest: must sign in.
+    const guest = await request(app).get(`/api/v1/orders/${orderNumber}`).expect(401);
+    expect(guest.body.error.code).toBe('UNAUTHENTICATED');
   });
 
   it('returns 404 for unknown and 400 for malformed order numbers', async () => {
     await agent.get('/api/v1/orders/ZW-20260101-AAAAAA').expect(404);
     await agent.get('/api/v1/orders/12345').expect(400);
+  });
+});
+
+describe('orders require an account', () => {
+  it('rejects placing an order as a guest with 401', async () => {
+    const guest = request.agent(app);
+    await guest.post('/api/v1/cart/items').send({ productId: ids.drill, quantity: 1 }).expect(200);
+    const res = await placeOrder(guest).expect(401);
+    expect(res.body.error.code).toBe('UNAUTHENTICATED');
+    expect(await Order.countDocuments()).toBe(0);
+  });
+});
+
+describe('GET /api/v1/orders (order history)', () => {
+  it("lists only the signed-in user's orders, newest first, with pagination", async () => {
+    await fillCart();
+    const first = (await placeOrder(agent).expect(201)).body.data;
+    await agent.post('/api/v1/cart/items').send({ productId: ids.esp32, quantity: 1 }).expect(200);
+    const second = (await placeOrder(agent).expect(201)).body.data;
+
+    const other = await signedInAgent(app);
+    await other.post('/api/v1/cart/items').send({ productId: ids.gloves, quantity: 1 });
+    await placeOrder(other).expect(201);
+
+    const res = await agent.get('/api/v1/orders').expect(200);
+    expect(res.body.data.items.map((o) => o.orderNumber)).toEqual([
+      second.orderNumber,
+      first.orderNumber,
+    ]);
+    expect(res.body.data.pagination).toEqual({ page: 1, limit: 10, total: 2, totalPages: 1 });
+
+    const page2 = await agent.get('/api/v1/orders?limit=1&page=2').expect(200);
+    expect(page2.body.data.items.map((o) => o.orderNumber)).toEqual([first.orderNumber]);
+  });
+
+  it('returns an empty history for a new account and 401 for guests', async () => {
+    const res = await agent.get('/api/v1/orders').expect(200);
+    expect(res.body.data.items).toEqual([]);
+    await request(app).get('/api/v1/orders').expect(401);
   });
 });
