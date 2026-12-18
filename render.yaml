@@ -1,0 +1,28 @@
+# Render Blueprint: the ZetMart API (Express + MongoDB Atlas).
+# Dashboard → New → Blueprint → pick this repo. You'll be asked for MONGODB_URI.
+services:
+  - type: web
+    name: zetmart-api
+    runtime: node
+    plan: free
+    region: singapore
+    # Only the API workspace and its production dependencies (no test tooling,
+    # no embedded dev database download).
+    buildCommand: npm ci --omit=dev --workspace=apps/api --include-workspace-root=false
+    startCommand: npm run start --workspace=apps/api
+    healthCheckPath: /api/v1/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: 22.16.0
+      - key: MONGOMS_DISABLE_POSTINSTALL
+        value: '1'
+      # Vercel's /api rewrite + Render's load balancer = 2 proxies before the app.
+      - key: TRUST_PROXY
+        value: '2'
+      - key: LOG_LEVEL
+        value: info
+      - key: MONGODB_URI
+        sync: false # secret: entered in the dashboard, never committed

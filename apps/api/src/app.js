@@ -39,7 +39,7 @@ export function createApp({ env, container = defaultContainer(env), logger = def
   const secure = env.isProduction;
 
   app.disable('x-powered-by');
-  app.set('trust proxy', 1); // correct client IPs behind one reverse proxy (rate limiting)
+  app.set('trust proxy', env.TRUST_PROXY); // real client IPs behind proxies (rate limiting)
   app.set('query parser', 'simple');
 
   app.use(

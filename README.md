@@ -34,7 +34,8 @@ summary. **Payment is out of scope**, so orders are placed as _Pay on delivery_.
 7. [Project structure](#project-structure)
 8. [Design decisions](#design-decisions)
 9. [Configuration](#configuration)
-10. [Future improvements](#future-improvements)
+10. [Deployment](#deployment)
+11. [Future improvements](#future-improvements)
 
 ---
 
@@ -310,7 +311,47 @@ All variables are optional. See [`.env.example`](.env.example).
 | `RATE_LIMIT_PER_MIN`       | `300`           | Requests per minute per IP (all API routes)                                  |
 | `ORDER_RATE_LIMIT_PER_MIN` | `20`            | Order placements per minute per IP                                           |
 | `AUTH_RATE_LIMIT_PER_MIN`  | `10`            | Sign-in and sign-up attempts per minute per IP                               |
+| `TRUST_PROXY`              | `1`             | Reverse proxies in front of the API (`2` behind Vercel → Render)             |
 | `WEB_DIST_DIR`             | `apps/web/dist` | Built React app served by Express                                            |
+
+In production `MONGODB_URI` is required: the API refuses to start without it.
+
+## Deployment
+
+```mermaid
+flowchart LR
+  B[Browser] -->|"https://…vercel.app"| V[Vercel<br/>React build + CDN]
+  V -->|"/api/* rewrite"| R[Render<br/>Express API]
+  R --> A[(MongoDB Atlas<br/>M0 replica set)]
+```
+
+| Piece    | Service                   | Config file                    |
+| -------- | ------------------------- | ------------------------------ |
+| Frontend | Vercel (static + CDN)     | [`vercel.json`](vercel.json)   |
+| API      | Render web service (free) | [`render.yaml`](render.yaml)   |
+| Database | MongoDB Atlas M0 (free)   | `MONGODB_URI` secret on Render |
+
+**Why `/api` is proxied through Vercel:** the browser only ever talks to the Vercel
+domain, so the session and cart cookies are first-party (`SameSite=Lax`). Calling
+`onrender.com` directly from `vercel.app` would need third-party cookies, which
+Safari and Firefox block. No CORS is needed either.
+
+**Steps** (one time):
+
+1. **Atlas:** create a free M0 cluster (AWS, Singapore), a database user, and allow
+   network access from `0.0.0.0/0` (Render's free tier has no fixed IPs). Copy the
+   `mongodb+srv://…/zetmart` connection string, then seed it from your machine:
+   `MONGODB_URI="mongodb+srv://…/zetmart" npm run seed`.
+2. **Render:** _New → Blueprint_, pick this repository, and paste `MONGODB_URI` when
+   asked. Health check: `/api/v1/health`.
+3. **Vercel:** set the Render URL as the `/api` rewrite destination in `vercel.json`,
+   then _Add New → Project_ and import the repository (settings come from `vercel.json`).
+4. **Verify:** `BASE_URL=https://<your-app>.vercel.app npm run e2e`.
+
+Both services redeploy automatically on every push to `main`.
+
+**Free-tier note:** Render's free instance sleeps after 15 minutes without traffic, so the
+first request after a pause can take about a minute while it wakes up.
 
 ## Future improvements
 

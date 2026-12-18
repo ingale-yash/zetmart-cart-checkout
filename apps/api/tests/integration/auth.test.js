@@ -202,7 +202,9 @@ describe('sessions', () => {
   });
 
   it('marks cookies Secure in production', async () => {
-    const prod = createApp({ env: testEnv({ NODE_ENV: 'production' }) });
+    const prod = createApp({
+      env: testEnv({ NODE_ENV: 'production', MONGODB_URI: 'mongodb://unused.invalid/db' }),
+    });
     const res = await request(prod).post('/api/v1/auth/register').send(newAccount()).expect(201);
     expect(cookieNamed(res, 'sid')).toMatch(/Secure/);
   });

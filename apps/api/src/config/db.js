@@ -40,7 +40,12 @@ export class Database {
     let embedded = false;
 
     if (!connectionUri) {
-      const { MongoMemoryReplSet } = await import('mongodb-memory-server');
+      // Development-only dependency: production installs skip it and must set MONGODB_URI.
+      const { MongoMemoryReplSet } = await import('mongodb-memory-server').catch(() => {
+        throw new Error(
+          'MONGODB_URI is not set and the embedded dev database is not installed. Set MONGODB_URI.',
+        );
+      });
       const instanceOpts = [{ storageEngine: 'wiredTiger' }];
       if (persistDir) {
         fs.mkdirSync(persistDir, { recursive: true });
