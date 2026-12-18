@@ -38,7 +38,7 @@ origin, so the session and cart cookies are first-party (`SameSite=Lax`,
   guest cart** into the account cart: quantities add up, then clamp to stock.
 - Sign-out deletes the session (instant revocation) and clears the cookie; the
   account cart stays with the account, so a shared computer shows an empty cart.
-- Passwords: scrypt (N=2¹⁷, r=8, p=1, 16-byte salt) via `PasswordHasher`, with
+- Passwords: scrypt (N=2¹⁴, r=8, p=5: OWASP-listed, 16 MiB per hash, at most 2 at once so a burst of sign-ins cannot exhaust a small instance; 16-byte salt) via `PasswordHasher`, with
   self-describing hashes. Sign-in always runs a hash comparison, so timing and
   error messages don't reveal which emails are registered. Sign-in and sign-up
   are rate limited per IP.

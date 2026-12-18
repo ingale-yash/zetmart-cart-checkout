@@ -9,7 +9,9 @@ fasteners, electronics and safety gear. Customers browse the catalogue, build a 
 with live stock and price checks, check out with a validated form, and get an order
 summary. **Payment is out of scope**, so orders are placed as _Pay on delivery_.
 
-> **Live URL:** _to be added after deployment_ · **Repository:** _to be added_
+> **Live app:** https://zetmart.vercel.app · **API docs:** https://zetmart-api.onrender.com/api/docs · **Repository:** https://github.com/ingale-yash/zetmart-cart-checkout
+>
+> The API runs on Render's free tier, which sleeps after 15 minutes idle: if the first load shows no products, wait about a minute and refresh.
 
 | Product listing                                             | Product details                                                     | Cart drawer                                             |
 | ----------------------------------------------------------- | ------------------------------------------------------------------- | ------------------------------------------------------- |
