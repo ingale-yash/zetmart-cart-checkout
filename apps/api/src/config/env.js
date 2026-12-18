@@ -1,3 +1,4 @@
+import './loadDotEnv.js';
 import { z } from 'zod';
 
 /**
