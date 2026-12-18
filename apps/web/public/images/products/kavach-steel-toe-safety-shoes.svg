@@ -15,7 +15,7 @@
       <rect x="166" y="290" width="68" height="16" rx="8" fill="#d9dfe7"/>
     </g>
   <g font-family="ui-monospace, Menlo, Consolas, monospace" font-size="15" fill="#5b6b80">
-    <text x="20" y="32">SG-KV-SS9</text>
+    <text x="380" y="32" text-anchor="end">SG-KV-SS9</text>
     <text x="380" y="380" text-anchor="end">KAVACH SAFETY</text>
   </g>
   <path d="M20 372 h60 M20 366 v12 M80 366 v12" stroke="#5b6b80" stroke-width="1.5"/>

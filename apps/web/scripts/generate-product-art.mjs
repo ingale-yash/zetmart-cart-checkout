@@ -63,7 +63,13 @@ const motifs = {
     </g>`,
 };
 
-const escape = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const escape = (s) =>
+  s
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&apos;');
 
 seedProductsData.forEach((p, index) => {
   const variant = index % 5;
@@ -78,7 +84,7 @@ seedProductsData.forEach((p, index) => {
   <circle cx="200" cy="195" r="150" fill="#fff" fill-opacity="0.55"/>
   ${motifs[p.category](variant)}
   <g font-family="ui-monospace, Menlo, Consolas, monospace" font-size="15" fill="#5b6b80">
-    <text x="20" y="32">${escape(p.sku)}</text>
+    <text x="380" y="32" text-anchor="end">${escape(p.sku)}</text>
     <text x="380" y="380" text-anchor="end">${escape(p.brand.toUpperCase())}</text>
   </g>
   <path d="M20 372 h60 M20 366 v12 M80 366 v12" stroke="#5b6b80" stroke-width="1.5"/>

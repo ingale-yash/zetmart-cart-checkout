@@ -15,7 +15,7 @@
       <path d="M178 225 l44 12 M178 250 l44 12 M178 275 l44 12 M178 300 l44 12" stroke-width="4"/>
     </g>
   <g font-family="ui-monospace, Menlo, Consolas, monospace" font-size="15" fill="#5b6b80">
-    <text x="20" y="32">FS-FP-HB840</text>
+    <text x="380" y="32" text-anchor="end">FS-FP-HB840</text>
     <text x="380" y="380" text-anchor="end">FASTENPRO</text>
   </g>
   <path d="M20 372 h60 M20 366 v12 M80 366 v12" stroke="#5b6b80" stroke-width="1.5"/>

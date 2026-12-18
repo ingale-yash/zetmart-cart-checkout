@@ -17,7 +17,7 @@
       <path d="M215 160 v30 M235 160 v30" stroke="#5b6b80" stroke-width="5"/>
     </g>
   <g font-family="ui-monospace, Menlo, Consolas, monospace" font-size="15" fill="#5b6b80">
-    <text x="20" y="32">PT-TQ-SDS800</text>
+    <text x="380" y="32" text-anchor="end">PT-TQ-SDS800</text>
     <text x="380" y="380" text-anchor="end">TORQON</text>
   </g>
   <path d="M20 372 h60 M20 366 v12 M80 366 v12" stroke="#5b6b80" stroke-width="1.5"/>

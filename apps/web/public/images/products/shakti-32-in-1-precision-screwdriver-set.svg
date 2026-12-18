@@ -15,7 +15,7 @@
       <path d="M160 205 h80" stroke="#5b6b80" stroke-width="4" stroke-dasharray="6 8"/>
     </g>
   <g font-family="ui-monospace, Menlo, Consolas, monospace" font-size="15" fill="#5b6b80">
-    <text x="20" y="32">HT-SK-PS32</text>
+    <text x="380" y="32" text-anchor="end">HT-SK-PS32</text>
     <text x="380" y="380" text-anchor="end">SHAKTI TOOLS</text>
   </g>
   <path d="M20 372 h60 M20 366 v12 M80 366 v12" stroke="#5b6b80" stroke-width="1.5"/>
