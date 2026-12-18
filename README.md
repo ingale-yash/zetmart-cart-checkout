@@ -16,6 +16,8 @@ summary. **Payment is out of scope**, so orders are placed as _Pay on delivery_.
 | ![Product listing](docs/screenshots/01-product-listing.png) | ![Product details](docs/screenshots/02-product-details.png)         | ![Cart drawer](docs/screenshots/03-cart-drawer.png)     |
 | **Cart with live totals**                                   | **Checkout validation**                                             | **Order summary**                                       |
 | ![Cart](docs/screenshots/04-cart.png)                       | ![Checkout validation](docs/screenshots/05-checkout-validation.png) | ![Order summary](docs/screenshots/06-order-summary.png) |
+| **Sign in at checkout**                                     | **My orders**                                                       |                                                         |
+| ![Sign in](docs/screenshots/08-sign-in.png)                 | ![My orders](docs/screenshots/09-my-orders.png)                     |                                                         |
 
 <sub>Regenerate with `BASE_URL=http://localhost:4000 node e2e/capture-screenshots.js` while the app is running.</sub>
 
@@ -45,6 +47,7 @@ summary. **Payment is out of scope**, so orders are placed as _Pay on delivery_.
 | 3   | Dynamic cart total calculation                   | Subtotal, **18% GST**, shipping (free from ₹5,000, otherwise ₹149) and grand total. They are computed **server-side** from live prices and update **instantly** in the UI, because the client runs the _same_ shared `PricingCalculator`. A progress bar shows the free-shipping threshold. |
 | 4   | Checkout form to place the order                 | Contact and address form (10-digit Indian mobile, 6-digit PIN, state list) validated with the same Zod schema on client and server. Placing an order is transactional and idempotent.                                                                                                       |
 | 5   | Order summary page                               | `/orders/:orderNumber`: confirmation, order number (copy button), items, totals, address, payment method and print view. It works after a page reload.                                                                                                                                      |
+| +   | Customer accounts                                | Sign up, sign in and sign out. Browsing and the cart work for guests; **checkout needs an account**, and the guest cart moves into the account on sign-in. **My orders** shows order history, checkout is prefilled from the account, and each order is visible only to its owner.          |
 | –   | Payment out of scope                             | No payment step. Orders are marked `PAY_ON_DELIVERY`.                                                                                                                                                                                                                                       |
 
 **Production-grade extras:**
@@ -54,18 +57,19 @@ summary. **Payment is out of scope**, so orders are placed as _Pay on delivery_.
 - **Price-change guard:** if prices change between review and submit, the order is rejected with `409 PRICE_CHANGED`.
 - **Cart reconciliation:** items that sold out or were delisted are removed, and quantities above available stock are clamped. Each change is explained to the user.
 - **Security:**
-  - helmet with CSP
-  - rate limiting
-  - strict input validation that rejects unknown keys, which blocks NoSQL operator injection
-  - an httpOnly SameSite cart cookie
-  - orders readable only by the session that placed them
+  - passwords hashed with **scrypt** (salted, memory-hard; built into Node)
+  - server-side sessions in httpOnly, SameSite cookies; sign-out revokes the session in the database, and only a hash of each session token is stored
+  - sign-in is rate limited against brute force, and a wrong password and an unknown email get the same answer
+  - helmet with CSP, plus general API rate limiting
+  - strict input validation that rejects unknown keys, which blocks NoSQL operator injection and mass assignment
+  - orders readable only by the account that placed them
 - **Observability:** structured pino logs, an `X-Request-Id` on every response, a consistent JSON error envelope and a health endpoint.
 - **Accessibility:**
   - semantic HTML, labelled controls, a skip link and visible focus
   - the cart drawer is a modal dialog with a focus trap and closes with Esc
   - `aria-live` announcements for cart totals and toasts
 - **Docs:** OpenAPI docs at `/api/docs` and a Postman collection in [`docs/`](docs/postman_collection.json).
-- **Tests:** 120+ automated tests: API unit and integration tests, React component tests, and Playwright end-to-end runs on desktop and mobile viewports.
+- **Tests:** 150 automated tests: API unit and integration tests, React component tests, and Playwright end-to-end runs on desktop and mobile viewports.
 
 ---
 
@@ -154,22 +158,33 @@ automates exactly this flow.
    - The subtotal is **₹7,347.00** and shipping is **FREE**, because the subtotal is ₹5,000 or more.
    - Click **+** on the gloves. The subtotal becomes **₹7,696.00** immediately.
 7. **Remove an item.** Click **Remove** on the drill (an **Undo** toast appears). The subtotal is now **₹698.00**, so shipping becomes **₹149** and the free-shipping bar shows how much more you need. The total is **₹972.64**: 698 + 125.64 GST + 149.
-8. **Check validation.** Click **Proceed to checkout**, then **Place order** with the form empty. You'll see inline errors. Try mobile `12345` to see the mobile-number error, or PIN `000000` to see the PIN error.
-9. **Place the order.** Fill in valid details, for example:
-   - Asha Rao · `asha.rao@example.com` · `9876543210`
-   - 42, 2nd Cross, Peenya Industrial Area · Bengaluru · Karnataka · `560058`
+8. **Sign up to check out.** Click **Proceed to checkout**. As a guest you're taken to **Sign in**, with a note that your cart is saved. Click **Create an account** and enter:
+   - Asha Rao · `asha.rao@example.com` · password `Workshop42` (8+ characters with a letter and a number)
 
-   Then click **Place order**.
+   You land straight back on checkout. The header says **Hi, Asha**, your cart is unchanged, and your name and email are already filled in.
 
-10. **Order summary.** You land on `/orders/ZW-YYYYMMDD-XXXXXX`, which shows the confirmation, items, totals, address and _Pay on delivery_. Reloading still shows the order. The cart is now empty.
-11. **Edge cases worth trying:**
+9. **Check validation.** Clear the name and click **Place order**. You'll see inline errors. Try mobile `12345` to see the mobile-number error, or PIN `000000` to see the PIN error.
+10. **Place the order.** Fill in valid details, for example:
+    - Asha Rao · `9876543210`
+    - 42, 2nd Cross, Peenya Industrial Area · Bengaluru · Karnataka · `560058`
+
+    Then click **Place order**.
+
+11. **Order summary.** You land on `/orders/ZW-YYYYMMDD-XXXXXX`, which shows the confirmation, items, totals, address and _Pay on delivery_. Reloading still shows the order. The cart is now empty.
+12. **My orders.** Open the **Hi, Asha** menu and choose **My orders**: the order is listed with its total.
+13. **Accounts and privacy:**
+    - Choose **Sign out**: the cart badge clears, so the next person on this computer sees nothing of yours.
+    - Add something as a guest, then **Sign in** again: the guest item is merged into your saved cart.
+    - Open your order link in a private window: you're asked to sign in, and a different account gets _Order not found_.
+14. **Edge cases worth trying:**
     - _Shakti 32-in-1 Screwdriver Set_ is out of stock, so it can't be added.
     - _Torqon Rotary Hammer_ has only 3 in stock. The **+** button stops at 3, and the API rejects more with `409`.
     - `/checkout` with an empty cart redirects to `/cart`.
-    - Unknown products, orders and routes show friendly not-found pages.
+    - Unknown products and routes show friendly not-found pages; account pages send guests to sign in.
 
 **Postman:** import `docs/postman_collection.json` and run the folders top to bottom:
-Products → Cart → Orders. The cart cookie is kept automatically.
+Products → Cart → Auth → Orders. Postman keeps the cart and session cookies automatically,
+and the Auth folder registers a fresh account on every run.
 
 ---
 
@@ -182,12 +197,12 @@ npm run e2e            # Playwright: builds the app, starts an isolated server +
 npm run verify         # everything above + production build
 ```
 
-| Suite           | Count                 | What it covers                                                                                                                                                                                                                                                |
-| --------------- | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| API unit        | 28                    | `PricingCalculator` (GST rounding, free-shipping boundary), `CartService` with in-memory fakes, the shared checkout schema                                                                                                                                    |
-| API integration | 52                    | Every endpoint against a real MongoDB replica set: validation, cart session isolation, stock caps, transactional orders, idempotency (sequential and concurrent), overselling races, price-change guard, rate limiting, security headers                      |
-| Web             | 35                    | Product art is valid SVG, money formatting, optimistic totals, stepper, listing and filters, add to cart with the drawer, quantity and remove with undo, checkout validation and the full order flow, using the real hooks and router against an MSW fake API |
-| E2E             | 3 specs × 2 viewports | Full purchase journey on desktop and mobile Chrome, stock limits, not-found states                                                                                                                                                                            |
+| Suite           | Count                 | What it covers                                                                                                                                                                                                                                                                                                                                      |
+| --------------- | --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| API unit        | 28                    | `PricingCalculator` (GST rounding, free-shipping boundary), `CartService` with in-memory fakes, the shared checkout schema                                                                                                                                                                                                                          |
+| API integration | 72                    | Every endpoint against a real MongoDB replica set: sign-up/sign-in/sign-out, password hashing, session revocation and expiry, brute-force limiting, guest-cart merge, validation, cart isolation, stock caps, transactional orders, idempotency (sequential and concurrent), overselling races, price-change guard, rate limiting, security headers |
+| Web             | 42                    | Sign-in redirect and return to checkout, sign-up validation, account menu, My orders, product art is valid SVG, money formatting, optimistic totals, stepper, listing and filters, add to cart with the drawer, quantity and remove with undo, checkout validation and the full order flow, using the real hooks and router against an MSW fake API |
+| E2E             | 4 specs × 2 viewports | Full purchase journey with sign-up on desktop and mobile Chrome, accounts (cart merge, sign-out, private orders), stock limits, not-found states                                                                                                                                                                                                    |
 
 > E2E uses your installed Google Chrome. To use Playwright's bundled Chromium instead, run
 > `npm run e2e:install` and set `PW_CHANNEL=chromium`. To run the specs against a deployed
@@ -211,15 +226,24 @@ Base path: `/api/v1`. Every response is `{ "data": … }`, and every error is
 | PATCH  | `/cart/items/:productId` `{ quantity }`          | Set quantity (1 … min(stock, 20))                                                            |
 | DELETE | `/cart/items/:productId`                         | Remove a line (idempotent)                                                                   |
 | DELETE | `/cart`                                          | Empty the cart                                                                               |
-| POST   | `/orders` + header `Idempotency-Key`             | Place an order from the cart → `201` (or `200` replay)                                       |
-| GET    | `/orders/:orderNumber`                           | Order summary (only for the session that placed it)                                          |
+| POST   | `/auth/register` `{ name, email, password }`     | Create an account and sign in (sets the `sid` cookie, merges the guest cart)                 |
+| POST   | `/auth/login` `{ email, password }`              | Sign in (merges the guest cart)                                                              |
+| POST   | `/auth/logout`                                   | Sign out (revokes the session)                                                               |
+| GET    | `/auth/me`                                       | Current user, or `{ user: null }` for guests                                                 |
+| GET    | `/orders?page=&limit=` 🔒                        | The signed-in user's order history, newest first                                             |
+| POST   | `/orders` 🔒 + header `Idempotency-Key`          | Place an order from the cart → `201` (or `200` replay)                                       |
+| GET    | `/orders/:orderNumber` 🔒                        | Order summary (only for the account that placed it)                                          |
+
+🔒 needs a signed-in account (`401 UNAUTHENTICATED` otherwise).
 
 **Error codes:**
 
 | Code                                                                                                    | Status |
 | ------------------------------------------------------------------------------------------------------- | ------ |
 | `VALIDATION_ERROR`, `INVALID_JSON`, `EMPTY_CART`, `CART_FULL`                                           | 400    |
+| `UNAUTHENTICATED`, `INVALID_CREDENTIALS`                                                                | 401    |
 | `NOT_FOUND`                                                                                             | 404    |
+| `EMAIL_TAKEN`                                                                                           | 409    |
 | `OUT_OF_STOCK`, `QUANTITY_UNAVAILABLE`, `INSUFFICIENT_STOCK`, `PRICE_CHANGED`, `IDEMPOTENCY_KEY_REUSED` | 409    |
 | `RATE_LIMITED`                                                                                          | 429    |
 
@@ -235,8 +259,8 @@ Interactive docs are at `/api/docs`, and the raw spec is at `/api/openapi.json`.
 │  │  ├─ src/
 │  │  │  ├─ config/           env (zod-validated), logger, Database class
 │  │  │  ├─ core/             AppError hierarchy, BaseRepository, BaseController
-│  │  │  ├─ middleware/       validate, cartSession, rateLimit, errorHandler
-│  │  │  ├─ modules/          products/ · cart/ · orders/ (model, repository, service, controller, routes, schemas)
+│  │  │  ├─ middleware/       validate, authenticate, cartSession, rateLimit, errorHandler
+│  │  │  ├─ modules/          auth/ · products/ · cart/ · orders/ (model, repository, service, controller, routes, schemas)
 │  │  │  ├─ seed/             demo catalogue + seeding CLI
 │  │  │  ├─ docs/openapi.js   OpenAPI 3.1 spec
 │  │  │  ├─ container.js      composition root (dependency injection)
@@ -247,12 +271,12 @@ Interactive docs are at `/api/docs`, and the raw spec is at `/api/openapi.json`.
 │     ├─ public/images/       generated SVG product art (scripts/generate-product-art.mjs)
 │     └─ src/
 │        ├─ api/              fetch client (ApiError) + endpoints
-│        ├─ hooks/            TanStack Query hooks (products, cart w/ optimistic updates, orders)
+│        ├─ hooks/            TanStack Query hooks (auth, products, cart w/ optimistic updates, orders)
 │        ├─ components/       layout (header, footer) + ui kit (Button, QtyStepper, Toast, …)
-│        ├─ features/         products/ · cart/ · checkout/ · orders/
+│        ├─ features/         auth/ · products/ · cart/ · checkout/ · orders/
 │        ├─ lib/              money formatting, optimistic cart math, idempotency key
 │        └─ test/             MSW fake API, fixtures, render helper
-├─ packages/shared/           PricingCalculator, constants, checkout Zod schema
+├─ packages/shared/           PricingCalculator, constants, checkout and auth Zod schemas
 ├─ e2e/                       Playwright specs + isolated test server
 └─ docs/                      architecture.md, postman_collection.json, screenshots/
 ```
@@ -261,12 +285,14 @@ Interactive docs are at `/api/docs`, and the raw spec is at `/api/openapi.json`.
 
 ## Design decisions
 
-- **Server-side cart keyed by an anonymous httpOnly cookie.** The cart survives reloads, works without accounts, and can't be tampered with from JavaScript. The cart stores only product ids and quantities. **Prices always come from the database**, so a client can never set what it pays. The validation layer rejects unknown fields such as `pricePaise`.
+- **Guest browsing, account checkout.** Guests can browse and fill a cart (no sign-up wall), but placing an order needs an account. On sign-in the guest cart is merged into the account cart: quantities are added, then clamped to stock. Signed-in carts are keyed by account, so they follow the customer across devices; signing out leaves nothing behind on a shared computer.
+- **Opaque server-side sessions, not JWTs.** A random 256-bit token in an httpOnly, SameSite cookie; the database stores only its SHA-256 hash. Sign-out deletes the session, so it is revoked immediately (a JWT would stay valid until it expires). Passwords use scrypt with a per-user salt; hashes are self-describing, so the cost can be raised later.
+- **Server-side cart keyed by an httpOnly cookie.** The cart survives reloads and can't be tampered with from JavaScript. The cart stores only product ids and quantities. **Prices always come from the database**, so a client can never set what it pays. The validation layer rejects unknown fields such as `pricePaise`.
 - **Money as integer paise.** This avoids floating-point errors. GST is rounded half-up once, at the subtotal level.
 - **One pricing engine in two places.** `PricingCalculator` lives in `@zetmart/shared`. The API uses it for authoritative totals, and the UI uses it for instant optimistic totals. They can't disagree.
 - **Order placement is a single MongoDB transaction:** check stock, reserve it atomically (`stock ≥ qty` conditional `$inc`), snapshot prices, create the order, clear the cart. Any failure rolls everything back.
 - **Idempotency** comes from a client-generated key with a unique index. A sequential retry replays the order. A concurrent duplicate is resolved inside the transaction retry, or through the unique index.
-- **Order privacy.** Orders are only visible to the cart session that placed them. Other sessions get `404`, not `403`, so order numbers can't be probed. Order numbers are random and non-sequential.
+- **Order privacy.** Orders are only visible to the account that placed them. Other accounts get `404`, not `403`, so order numbers can't be probed. Order numbers are random and non-sequential.
 - **Embedded MongoDB for zero-setup development.** The same code path connects to any real cluster through `MONGODB_URI`.
 - **No UI kit.** A small custom design system (CSS variables plus CSS Modules) keeps the bundle small and the look distinctive.
 
@@ -283,11 +309,13 @@ All variables are optional. See [`.env.example`](.env.example).
 | `LOG_LEVEL`                | `info`          | pino log level                                                               |
 | `RATE_LIMIT_PER_MIN`       | `300`           | Requests per minute per IP (all API routes)                                  |
 | `ORDER_RATE_LIMIT_PER_MIN` | `20`            | Order placements per minute per IP                                           |
+| `AUTH_RATE_LIMIT_PER_MIN`  | `10`            | Sign-in and sign-up attempts per minute per IP                               |
 | `WEB_DIST_DIR`             | `apps/web/dist` | Built React app served by Express                                            |
 
 ## Future improvements
 
-- User accounts with order history and cart merge on login
+- Email verification, password reset and "sign out of all devices"
+- Saved addresses and an account profile page
 - Payment gateway integration (Razorpay/Stripe) with webhook-driven order status
 - Admin panel for catalogue and stock management; order status workflow
 - Email/SMS order confirmations via a queue

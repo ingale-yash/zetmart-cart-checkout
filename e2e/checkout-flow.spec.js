@@ -7,6 +7,21 @@ import { expect, test } from '@playwright/test';
  */
 
 const money = (s) => Number(s.replace(/[^\d.]/g, ''));
+const PASSWORD = 'Workshop42';
+/** Unique per run, so specs also work against a shared deployed environment. */
+const uniqueEmail = (label) =>
+  `${label}.${Date.now()}.${Math.random().toString(36).slice(2, 8)}@example.com`;
+
+/** Create an account from the sign-in page (keeps the "return to" target). */
+async function createAccount(page, { name = 'Asha Rao', email = uniqueEmail('asha') } = {}) {
+  await page.getByRole('link', { name: 'Create an account' }).click();
+  await expect(page).toHaveURL(/\/register$/);
+  await page.getByLabel('Full name').fill(name);
+  await page.getByLabel('Email').fill(email);
+  await page.getByLabel('Password').fill(PASSWORD);
+  await page.getByTestId('register-submit').click();
+  return email;
+}
 
 test.beforeEach(async ({ request, baseURL }) => {
   // Only the local E2E server exposes the reset hook.
@@ -72,15 +87,24 @@ test('customer can browse, build a cart and place an order', async ({ page }) =>
   await page.reload();
   await expect(page.getByTestId('summary-total')).toHaveText(/972\.64/);
 
-  // 8. Checkout: validation errors first
+  // 8. Checkout needs an account: sign up, then come straight back with the cart kept
   await page.getByTestId('proceed-to-checkout').click();
+  await expect(page).toHaveURL(/\/login$/);
+  await expect(page.getByTestId('checkout-signin-notice')).toBeVisible();
+  const email = await createAccount(page);
   await expect(page).toHaveURL(/\/checkout$/);
+  await expect(page.getByTestId('account-menu')).toHaveText(/Hi, Asha/);
+  await expect(page.getByLabel('Full name')).toHaveValue('Asha Rao');
+  await expect(page.getByLabel('Email')).toHaveValue(email);
+  await expect(page.getByTestId('summary-total')).toHaveText(/972\.64/);
+
+  // Validation errors first
+  await page.getByLabel('Full name').fill('');
   await page.getByTestId('place-order').click();
   await expect(page.getByText('Full name is required')).toBeVisible();
   await expect(page.getByText('Enter a valid 6-digit PIN code')).toBeVisible();
 
   await page.getByLabel('Full name').fill('Asha Rao');
-  await page.getByLabel('Email').fill('asha.rao@example.com');
   await page.getByLabel('Mobile number').fill('12345');
   await page.getByLabel('Address line 1').fill('42, 2nd Cross, Peenya Industrial Area');
   await page.getByLabel('City').fill('Bengaluru');
@@ -113,6 +137,68 @@ test('customer can browse, build a cart and place an order', async ({ page }) =>
   // Checkout with an empty cart redirects back to the cart.
   await page.goto('/checkout');
   await expect(page).toHaveURL(/\/cart$/);
+
+  // 11. The order appears in "My orders"
+  await page.getByTestId('account-menu').click();
+  await page.getByRole('link', { name: 'My orders' }).click();
+  await expect(page).toHaveURL(/\/orders$/);
+  await expect(page.getByTestId('order-row')).toHaveCount(1);
+  await expect(page.getByTestId('order-row')).toContainText(/972\.64/);
+});
+
+test('accounts: cart follows the account, sign-out keeps it private, orders are private', async ({
+  page,
+  browser,
+}) => {
+  // Sign up from the header and fill the cart.
+  await page.goto('/products/circuitry-labs-esp32-devkit-v1');
+  await page.getByTestId('header-signin').click();
+  const email = await createAccount(page, { name: 'Ravi Kumar' });
+  await expect(page).toHaveURL(/\/products\/circuitry-labs-esp32-devkit-v1$/);
+  await page.getByTestId('add-to-cart').click();
+  await expect(page.getByTestId('cart-count')).toHaveText('1');
+  await page.getByRole('button', { name: 'Close cart' }).click();
+
+  // Sign out: the next person on this computer sees an empty cart.
+  await page.getByTestId('account-menu').click();
+  await page.getByTestId('sign-out').click();
+  await expect(page.getByTestId('header-signin')).toBeVisible();
+  await expect(page.getByTestId('cart-count')).toHaveCount(0);
+
+  // A guest adds something, then signs back in: both carts merge.
+  await page.goto('/products/kavach-cut-resistant-gloves-level-5');
+  await page.getByTestId('add-to-cart').click();
+  await expect(page.getByTestId('cart-count')).toHaveText('1');
+  await page.getByRole('button', { name: 'Close cart' }).click();
+  await page.getByTestId('header-signin').click();
+  await page.getByLabel('Email').fill(email);
+  await page.getByLabel('Password').fill('wrong-password-1');
+  await page.getByTestId('login-submit').click();
+  await expect(page.getByTestId('auth-error')).toHaveText(/Incorrect email or password/);
+  await page.getByLabel('Password').fill(PASSWORD);
+  await page.getByTestId('login-submit').click();
+  await expect(page.getByTestId('account-menu')).toHaveText(/Hi, Ravi/);
+  await expect(page.getByTestId('cart-count')).toHaveText('2');
+
+  // Place the order.
+  await page.goto('/checkout');
+  await page.getByLabel('Mobile number').fill('9876543210');
+  await page.getByLabel('Address line 1').fill('Plot 7, MIDC Bhosari');
+  await page.getByLabel('City').fill('Pune');
+  await page.getByLabel('PIN code').fill('411026');
+  await page.getByLabel('State / UT').selectOption('Maharashtra');
+  await page.getByTestId('place-order').click();
+  await expect(page.getByTestId('order-confirmation')).toBeVisible();
+  const orderUrl = page.url();
+
+  // Another customer, in a separate browser, cannot open this order.
+  const other = await browser.newContext();
+  const otherPage = await other.newPage();
+  await otherPage.goto(orderUrl);
+  await expect(otherPage).toHaveURL(/\/login$/); // guests must sign in
+  await createAccount(otherPage, { name: 'Meera Iyer' });
+  await expect(otherPage.getByText('Order not found')).toBeVisible();
+  await other.close();
 });
 
 test('out-of-stock products cannot be added and stock limits are enforced', async ({ page }) => {
@@ -138,6 +224,9 @@ test('unknown routes and products show friendly states', async ({ page }) => {
   await expect(page.getByText('Product not found')).toBeVisible();
   await page.goto('/totally/unknown');
   await expect(page.getByText('Page not found')).toBeVisible();
+  // Account pages send guests to sign in.
   await page.goto('/orders/ZW-20260101-AAAAAA');
-  await expect(page.getByText('Order not found')).toBeVisible();
+  await expect(page).toHaveURL(/\/login$/);
+  await page.goto('/orders');
+  await expect(page).toHaveURL(/\/login$/);
 });

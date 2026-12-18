@@ -5,15 +5,38 @@
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
-    { "key": "baseUrl", "value": "http://localhost:4000/api/v1" },
-    { "key": "productSlug", "value": "voltforge-650w-impact-drill-13mm" },
-    { "key": "productId", "value": "" },
-    { "key": "orderNumber", "value": "" }
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:4000/api/v1"
+    },
+    {
+      "key": "productSlug",
+      "value": "voltforge-650w-impact-drill-13mm"
+    },
+    {
+      "key": "productId",
+      "value": ""
+    },
+    {
+      "key": "orderNumber",
+      "value": ""
+    },
+    {
+      "key": "email",
+      "value": ""
+    },
+    {
+      "key": "password",
+      "value": "Workshop42"
+    }
   ],
   "item": [
     {
       "name": "Health",
-      "request": { "method": "GET", "url": "{{baseUrl}}/health" }
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/health"
+      }
     },
     {
       "name": "Products",
@@ -27,18 +50,37 @@
               "host": ["{{baseUrl}}"],
               "path": ["products"],
               "query": [
-                { "key": "search", "value": "drill", "disabled": true },
-                { "key": "category", "value": "Power Tools" },
-                { "key": "sort", "value": "price_asc" },
-                { "key": "page", "value": "1" },
-                { "key": "limit", "value": "12" }
+                {
+                  "key": "search",
+                  "value": "drill",
+                  "disabled": true
+                },
+                {
+                  "key": "category",
+                  "value": "Power Tools"
+                },
+                {
+                  "key": "sort",
+                  "value": "price_asc"
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "12"
+                }
               ]
             }
           }
         },
         {
           "name": "Categories",
-          "request": { "method": "GET", "url": "{{baseUrl}}/products/categories" }
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/products/categories"
+          }
         },
         {
           "name": "Product details (stores productId)",
@@ -53,7 +95,10 @@
               }
             }
           ],
-          "request": { "method": "GET", "url": "{{baseUrl}}/products/{{productSlug}}" }
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/products/{{productSlug}}"
+          }
         }
       ]
     },
@@ -62,7 +107,10 @@
       "item": [
         {
           "name": "Get cart",
-          "request": { "method": "GET", "url": "{{baseUrl}}/cart" }
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/cart"
+          }
         },
         {
           "name": "Add item",
@@ -82,7 +130,12 @@
           ],
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"productId\": \"{{productId}}\",\n  \"quantity\": 2\n}"
@@ -94,18 +147,175 @@
           "name": "Update quantity",
           "request": {
             "method": "PATCH",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
-            "body": { "mode": "raw", "raw": "{\n  \"quantity\": 3\n}" },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"quantity\": 3\n}"
+            },
             "url": "{{baseUrl}}/cart/items/{{productId}}"
           }
         },
         {
           "name": "Remove item",
-          "request": { "method": "DELETE", "url": "{{baseUrl}}/cart/items/{{productId}}" }
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/cart/items/{{productId}}"
+          }
         },
         {
           "name": "Clear cart",
-          "request": { "method": "DELETE", "url": "{{baseUrl}}/cart" }
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/cart"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Auth",
+      "description": "Orders need an account. Register creates one (unique email per run) and sets the httpOnly `sid` cookie; Postman keeps it for the following requests.",
+      "item": [
+        {
+          "name": "Register (signs in, stores email)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('email', `postman.${Date.now()}@example.com`);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 Created', () => pm.response.to.have.status(201));",
+                  "pm.test('returns the user without the password', () => {",
+                  "  const { user } = pm.response.json().data;",
+                  "  pm.expect(user.email).to.eql(pm.collectionVariables.get('email'));",
+                  "  pm.expect(JSON.stringify(user)).to.not.include('password');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Asha Rao\",\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}"
+            },
+            "url": "{{baseUrl}}/auth/register"
+          }
+        },
+        {
+          "name": "Who am I",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('signed in', () => pm.expect(pm.response.json().data.user.email).to.eql(pm.collectionVariables.get('email')));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/auth/me"
+          }
+        },
+        {
+          "name": "Sign out",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('signed out', () => pm.expect(pm.response.json().data.user).to.eql(null));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/auth/logout"
+          }
+        },
+        {
+          "name": "Wrong password (401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('401 INVALID_CREDENTIALS', () => {",
+                  "  pm.response.to.have.status(401);",
+                  "  pm.expect(pm.response.json().error.code).to.eql('INVALID_CREDENTIALS');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"not-the-password1\"\n}"
+            },
+            "url": "{{baseUrl}}/auth/login"
+          }
+        },
+        {
+          "name": "Sign in",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));"]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}"
+            },
+            "url": "{{baseUrl}}/auth/login"
+          }
         }
       ]
     },
@@ -116,7 +326,12 @@
           "name": "Re-add item before ordering",
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"productId\": \"{{productId}}\",\n  \"quantity\": 1\n}"
@@ -146,8 +361,14 @@
           "request": {
             "method": "POST",
             "header": [
-              { "key": "Content-Type", "value": "application/json" },
-              { "key": "Idempotency-Key", "value": "{{idempotencyKey}}" }
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{idempotencyKey}}"
+              }
             ],
             "body": {
               "mode": "raw",
@@ -158,15 +379,24 @@
         },
         {
           "name": "Get order summary",
-          "request": { "method": "GET", "url": "{{baseUrl}}/orders/{{orderNumber}}" }
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/orders/{{orderNumber}}"
+          }
         },
         {
           "name": "Validation error example (400)",
           "request": {
             "method": "POST",
             "header": [
-              { "key": "Content-Type", "value": "application/json" },
-              { "key": "Idempotency-Key", "value": "{{$guid}}" }
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
             ],
             "body": {
               "mode": "raw",
@@ -174,8 +404,31 @@
             },
             "url": "{{baseUrl}}/orders"
           }
+        },
+        {
+          "name": "My orders",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('lists the order just placed', () => {",
+                  "  const { items } = pm.response.json().data;",
+                  "  pm.expect(items[0].orderNumber).to.eql(pm.collectionVariables.get('orderNumber'));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/orders"
+          }
         }
-      ]
+      ],
+      "description": "Requires the Auth folder to have run (signed in)."
     }
   ]
 }

@@ -9,16 +9,14 @@ import { Database } from '../apps/api/src/config/db.js';
 import { loadEnv } from '../apps/api/src/config/env.js';
 import { createApp } from '../apps/api/src/app.js';
 import { seedProducts } from '../apps/api/src/seed/seed.js';
-import { Product } from '../apps/api/src/modules/products/product.model.js';
-import { Cart } from '../apps/api/src/modules/cart/cart.model.js';
-import { Order } from '../apps/api/src/modules/orders/order.model.js';
+import { initModels } from '../apps/api/src/models.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const port = Number(process.env.E2E_PORT ?? 4100);
 
 const database = new Database();
 await database.connect({ persistDir: null });
-await Promise.all([Product.init(), Cart.init(), Order.init()]);
+await initModels();
 await seedProducts();
 
 const env = loadEnv({
@@ -26,6 +24,7 @@ const env = loadEnv({
   LOG_LEVEL: 'warn',
   RATE_LIMIT_PER_MIN: '5000',
   ORDER_RATE_LIMIT_PER_MIN: '1000',
+  AUTH_RATE_LIMIT_PER_MIN: '1000',
   WEB_DIST_DIR: path.join(root, 'apps/web/dist'),
 });
 const app = createApp({ env });

@@ -43,12 +43,22 @@ try {
   await page.getByTestId('cart-line').nth(1).waitFor();
   await shot(page, '04-cart');
 
-  await page.goto(`${BASE_URL}/checkout`);
+  // Checkout needs an account: the guest is sent to sign in first.
+  await page.getByTestId('proceed-to-checkout').click();
+  await page.getByTestId('checkout-signin-notice').waitFor();
+  await shot(page, '08-sign-in');
+  await page.getByRole('link', { name: 'Create an account' }).click();
+  await page.getByLabel('Full name').fill('Asha Rao');
+  await page.getByLabel('Email').fill(`asha.${Date.now()}@example.com`);
+  await page.getByLabel('Password').fill('Workshop42');
+  await page.getByTestId('register-submit').click();
+  await page.getByTestId('place-order').waitFor();
+
+  await page.getByLabel('Full name').fill(''); // name/email come prefilled from the account
   await page.getByTestId('place-order').click(); // show validation errors
   await shot(page, '05-checkout-validation');
 
   await page.getByLabel('Full name').fill('Asha Rao');
-  await page.getByLabel('Email', { exact: true }).fill('asha.rao@example.com');
   await page.getByLabel('Mobile number').fill('9876543210');
   await page
     .getByLabel('Address line 1', { exact: true })
@@ -59,6 +69,11 @@ try {
   await page.getByTestId('place-order').click();
   await page.getByTestId('order-confirmation').waitFor();
   await shot(page, '06-order-summary');
+
+  await page.goto(`${BASE_URL}/orders`);
+  await page.getByTestId('order-row').first().waitFor();
+  await page.getByTestId('account-menu').click();
+  await shot(page, '09-my-orders');
 
   const mobile = await browser.newContext({ ...devices['Pixel 7'], locale: 'en-IN' });
   const mPage = await mobile.newPage();
