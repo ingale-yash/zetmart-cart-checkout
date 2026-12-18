@@ -65,7 +65,7 @@ summary. **Payment is out of scope**, so orders are placed as _Pay on delivery_.
   - the cart drawer is a modal dialog with a focus trap and closes with Esc
   - `aria-live` announcements for cart totals and toasts
 - **Docs:** OpenAPI docs at `/api/docs` and a Postman collection in [`docs/`](docs/postman_collection.json).
-- **Tests:** about 90 automated tests: API unit and integration tests, React component tests, and Playwright end-to-end runs on desktop and mobile viewports.
+- **Tests:** 120+ automated tests: API unit and integration tests, React component tests, and Playwright end-to-end runs on desktop and mobile viewports.
 
 ---
 
@@ -182,12 +182,12 @@ npm run e2e            # Playwright: builds the app, starts an isolated server +
 npm run verify         # everything above + production build
 ```
 
-| Suite           | Count                 | What it covers                                                                                                                                                                                                                           |
-| --------------- | --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| API unit        | 28                    | `PricingCalculator` (GST rounding, free-shipping boundary), `CartService` with in-memory fakes, the shared checkout schema                                                                                                               |
-| API integration | 50+                   | Every endpoint against a real MongoDB replica set: validation, cart session isolation, stock caps, transactional orders, idempotency (sequential and concurrent), overselling races, price-change guard, rate limiting, security headers |
-| Web             | 16                    | Money formatting, optimistic totals, stepper, listing and filters, add to cart with the drawer, quantity and remove with undo, checkout validation and the full order flow, using the real hooks and router against an MSW fake API      |
-| E2E             | 3 specs × 2 viewports | Full purchase journey on desktop and mobile Chrome, stock limits, not-found states                                                                                                                                                       |
+| Suite           | Count                 | What it covers                                                                                                                                                                                                                                                |
+| --------------- | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| API unit        | 28                    | `PricingCalculator` (GST rounding, free-shipping boundary), `CartService` with in-memory fakes, the shared checkout schema                                                                                                                                    |
+| API integration | 52                    | Every endpoint against a real MongoDB replica set: validation, cart session isolation, stock caps, transactional orders, idempotency (sequential and concurrent), overselling races, price-change guard, rate limiting, security headers                      |
+| Web             | 35                    | Product art is valid SVG, money formatting, optimistic totals, stepper, listing and filters, add to cart with the drawer, quantity and remove with undo, checkout validation and the full order flow, using the real hooks and router against an MSW fake API |
+| E2E             | 3 specs × 2 viewports | Full purchase journey on desktop and mobile Chrome, stock limits, not-found states                                                                                                                                                                            |
 
 > E2E uses your installed Google Chrome. To use Playwright's bundled Chromium instead, run
 > `npm run e2e:install` and set `PW_CHANNEL=chromium`. To run the specs against a deployed
