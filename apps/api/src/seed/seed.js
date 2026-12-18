@@ -11,10 +11,8 @@ import { seedProductsData } from './products.data.js';
  *   reset: also delete all carts and orders.
  */
 export async function seedProducts({ reset = false, products = seedProductsData } = {}) {
-  for (const p of products) {
-    const err = new Product(p).validateSync();
-    if (err) throw err;
-  }
+  // Fail fast on bad seed data before touching the database (throws ValidationError).
+  await Promise.all(products.map((p) => new Product(p).validate()));
 
   if (reset) {
     await Promise.all([Cart.deleteMany({}), Order.deleteMany({})]);
