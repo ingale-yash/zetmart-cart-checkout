@@ -36,6 +36,9 @@ export async function apiRequest(path, { method = 'GET', body, headers = {}, sig
       method,
       credentials: 'include',
       signal,
+      // Let writes finish even if the page is reloaded or closed mid-request
+      // (bodies here are tiny, well under the 64 KB keepalive limit).
+      keepalive: method !== 'GET',
       headers: {
         Accept: 'application/json',
         ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),

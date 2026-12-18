@@ -103,7 +103,9 @@ export function useClearCart() {
 /**
  * Quantity changes for one cart line: the UI (quantity, line total, cart
  * totals) updates instantly, while the server call is debounced so rapid
- * clicks on +/- send one request. Pending changes are flushed on unmount.
+ * clicks on +/- send one request. Pending changes are flushed on unmount and
+ * when the page is hidden (reload, tab close, app switch on mobile), so a
+ * quick "+" then refresh never loses the change.
  *
  * @param {string} productId
  * @returns {(quantity: number) => void}
@@ -136,6 +138,21 @@ export function useCartQuantity(productId) {
   }, [mutate, productId, queryClient]);
 
   useEffect(() => flush, [flush]);
+
+  useEffect(() => {
+    // The page may be gone before the mutation queue runs, so send directly;
+    // the request is `keepalive` and outlives the page.
+    const onPageHide = () => {
+      if (pending.current === null) return;
+      if (timer.current) clearTimeout(timer.current);
+      timer.current = null;
+      const quantity = pending.current;
+      pending.current = null;
+      cartApi.updateItem({ productId, quantity }).catch(() => {});
+    };
+    window.addEventListener('pagehide', onPageHide);
+    return () => window.removeEventListener('pagehide', onPageHide);
+  }, [productId]);
 
   return useCallback(
     (quantity) => {

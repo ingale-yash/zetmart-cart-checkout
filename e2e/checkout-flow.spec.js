@@ -74,8 +74,12 @@ test('customer can browse, build a cart and place an order', async ({ page }) =>
   await expect(page.getByTestId('summary-shipping')).toHaveText('FREE');
 
   const gloves = page.getByTestId('cart-line').filter({ hasText: 'Kavach Cut-Resistant Gloves' });
+  const saved = page.waitForResponse(
+    (r) => r.url().includes('/cart/items/') && r.request().method() === 'PATCH',
+  );
   await gloves.getByRole('button', { name: /Increase quantity/ }).click();
   await expect(page.getByTestId('summary-subtotal')).toHaveText(/7,696\.00/);
+  await saved; // the debounced save reached the server (matters on a real network)
 
   // 7. Remove the drill → below free-shipping threshold, shipping charged
   const drill = page.getByTestId('cart-line').filter({ hasText: 'Voltforge' });

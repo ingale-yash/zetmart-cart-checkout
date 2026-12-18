@@ -89,6 +89,19 @@ describe('product detail + cart', () => {
     expect(await screen.findByTestId('cart-line')).toBeInTheDocument();
     await waitFor(() => expect(db.cart).toHaveLength(1));
   });
+
+  it('saves a pending quantity change when the page is left before the debounce fires', async () => {
+    db.cart = [{ productId: '64b000000000000000000002', quantity: 1 }];
+    const user = userEvent.setup();
+    renderApp('/cart');
+    const line = await screen.findByTestId('cart-line');
+    await user.click(within(line).getByRole('button', { name: /Increase quantity/ }));
+    // Reload / tab close straight after the click: nothing sent yet…
+    expect(db.cart[0].quantity).toBe(1);
+    window.dispatchEvent(new Event('pagehide'));
+    // …but leaving the page sends it immediately.
+    await waitFor(() => expect(db.cart[0].quantity).toBe(2));
+  });
 });
 
 describe('checkout', () => {
